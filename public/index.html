@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Web Scraper — link theke data</title>
+<meta name="description" content="Paste a public web page link, get a clean table. CSV download. Free.">
+<style>
+  :root{
+    --ink:#14201c; --muted:#5a6b64; --line:#d8e2dc; --bg:#f4f7f4; --card:#ffffff;
+    --green:#0b6b4f; --green-dark:#084c39; --gold:#c79a3b; --bad:#b3261e; --warn-bg:#fdf6e3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;font-size:16px;line-height:1.45;overflow-x:hidden}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+  header{padding:10px 2px 14px;border-bottom:3px solid var(--green)}
+  h1{font-size:26px;margin:0 0 2px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+  label{display:block;font-weight:600;margin:0 0 6px;font-size:15px;overflow-wrap:anywhere}
+  .hint{font-weight:400;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+  input[type=url],textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:13px 12px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+  input[type=url]:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+  textarea{resize:vertical;min-height:52px}
+  .field{margin-bottom:14px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+  .preset{border:1.5px solid var(--green);color:var(--green-dark);background:#fff;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+  .preset.active{background:var(--green);color:#fff}
+  .preset:active{transform:scale(.98)}
+  .go{width:100%;background:var(--green);color:#fff;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:700;cursor:pointer;min-height:56px}
+  .go:disabled{background:#9db8ad;cursor:wait}
+  .go:active{background:var(--green-dark)}
+  .modebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  .badge{border:1px solid var(--gold);color:#7a5c14;background:var(--warn-bg);border-radius:999px;padding:3px 10px;font-weight:700}
+  .badge.ai{border-color:var(--green);color:var(--green-dark);background:#e7f3ee}
+  .error{background:#fdecea;border:1px solid #f3c2bf;color:var(--bad);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px}
+  .error .bn{display:block;margin-top:2px}
+  .warnbox{background:var(--warn-bg);border:1px solid #eadfae;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+  .result-head{margin:0 0 4px;font-size:19px;overflow-wrap:anywhere;max-width:100%}
+  .summary{margin:0 0 4px}
+  .meta{color:var(--muted);font-size:13px;word-break:break-all}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .btn{border:1.5px solid var(--green);background:#fff;color:var(--green-dark);border-radius:10px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn:active{transform:scale(.98)}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+  th{background:#e9f1ec;text-align:left;padding:10px;border-bottom:2px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word;max-width:320px}
+  td a{color:var(--green-dark);word-break:break-all}
+  tr:last-child td{border-bottom:0}
+  .hist-item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+  .hist-item button{flex:0 0 auto}
+  .hist-url{word-break:break-all;font-size:14px;font-weight:600}
+  .hist-meta{color:var(--muted);font-size:12px}
+  .limits{font-size:14px;color:var(--muted)}
+  .limits li{margin:4px 0}
+  footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
+  .spinner{display:none;margin-top:14px;color:var(--green-dark);font-weight:600}
+  .spinner.on{display:block}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI Web Scraper</h1>
+    <p class="sub">Paste a link → get a clean table. <span lang="bn">Link din, table pan.</span></p>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label for="url">Web page link <span class="hint">(public page-er link)</span></label>
+      <input id="url" type="url" inputmode="url" placeholder="https://example.com/products" autocomplete="off">
+    </div>
+
+    <label>What do you want? <span class="hint">(ki ber korte chan)</span></label>
+    <div class="presets" id="presets">
+      <button type="button" class="preset" data-preset="Product prices">Product prices</button>
+      <button type="button" class="preset" data-preset="Job list">Job list</button>
+      <button type="button" class="preset" data-preset="News headlines">News headlines</button>
+      <button type="button" class="preset" data-preset="Table data">Table data</button>
+      <button type="button" class="preset" data-preset="All links">All links</button>
+    </div>
+
+    <div class="field">
+      <label for="instruction">Or write it <span class="hint">(Bangla ba English-e likhun)</span></label>
+      <textarea id="instruction" placeholder="e.g. sob product-er nam ar dam ber koro"></textarea>
+    </div>
+
+    <button class="go" id="go">Get data</button>
+    <div class="spinner" id="spinner">Reading the page… <span lang="bn">page porchi…</span></div>
+    <div class="modebar"><span class="badge" id="modeBadge">Smart mode</span><span id="limitNote"></span></div>
+    <div id="errbox"></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2 class="result-head" id="rTitle"></h2>
+    <p class="summary" id="rSummary"></p>
+    <p class="meta" id="rMeta"></p>
+    <div class="actions">
+      <button class="btn primary" id="dlCsv">Download CSV (Excel)</button>
+      <button class="btn" id="copyTable">Copy table</button>
+    </div>
+    <div id="warnbox"></div>
+    <div class="tablewrap"><table id="rTable"></table></div>
+  </div>
+
+  <div class="card" id="historyCard">
+    <label>Past scrapes <span class="hint">(ager kaj — ei phone-ei thake)</span></label>
+    <div id="history"></div>
+    <p class="hint" id="noHistory">Nothing yet. Your past scrapes will show here.</p>
+  </div>
+
+  <div class="card limits">
+    <label>Honest limits <span class="hint">(sotti kotha)</span></label>
+    <ul>
+      <li>Public pages only. Sites with login walls or bot protection may refuse.</li>
+      <li>Heavy JavaScript pages can hide data — results may miss items.</li>
+      <li>Please respect each site's terms. One page at a time, like a person reading.</li>
+      <li>Free limit: 30 scrapes per day. Nothing you scrape is stored on the server.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Built for Imz. Inspired by the Web Scraping AI Agent in
+    <a href="https://github.com/Shubhamsaboo/awesome-llm-apps">awesome-llm-apps</a> (Apache-2.0) — original code.
+  </footer>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { preset: "", last: null };
+  var HIST_KEY = "ai-web-scraper-history-v1";
+
+  // Presets
+  var presetBtns = Array.prototype.slice.call(document.querySelectorAll(".preset"));
+  presetBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      var was = b.classList.contains("active");
+      presetBtns.forEach(function(x){ x.classList.remove("active"); });
+      if (was) { state.preset = ""; }
+      else { b.classList.add("active"); state.preset = b.getAttribute("data-preset"); }
+    });
+  });
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function cellHtml(v){
+    var s = String(v == null ? "" : v);
+    if (/^https?:\/\//i.test(s)) {
+      var short = s.length > 60 ? s.slice(0,60) + "…" : s;
+      return '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + esc(short) + "</a>";
+    }
+    return esc(s);
+  }
+
+  // CSV builder (same logic as worker toCsv; BOM so Excel reads Bangla)
+  function toCsv(columns, rows){
+    function e(v){ var s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+    return "\uFEFF" + [columns].concat(rows).map(function(r){ return r.map(e).join(","); }).join("\r\n");
+  }
+
+  function showError(msg, bn){
+    $("errbox").innerHTML = '<div class="error">' + esc(msg) + (bn ? '<span class="bn">' + esc(bn) + "</span>" : "") + "</div>";
+  }
+  function clearError(){ $("errbox").innerHTML = ""; }
+
+  function loadHistory(){
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch(e){ return []; }
+  }
+  function saveHistory(item){
+    var h = loadHistory();
+    h.unshift(item);
+    h = h.slice(0, 20);
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch(e){}
+    renderHistory();
+  }
+  function renderHistory(){
+    var h = loadHistory();
+    $("noHistory").style.display = h.length ? "none" : "block";
+    $("history").innerHTML = h.map(function(it, i){
+      return '<div class="hist-item"><div><div class="hist-url">' + esc(it.url) + '</div>' +
+        '<div class="hist-meta">' + esc(it.when) + " · " + it.rows + " rows · " + esc(it.mode) + " mode" +
+        (it.instruction ? " · " + esc(it.instruction) : "") + '</div></div>' +
+        '<button class="btn" data-hist="' + i + '">Again</button></div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hist]"), function(b){
+      b.addEventListener("click", function(){
+        var it = loadHistory()[Number(b.getAttribute("data-hist"))];
+        if (!it) return;
+        $("url").value = it.url;
+        $("instruction").value = it.instruction || "";
+        run();
+      });
+    });
+  }
+
+  function renderResult(d){
+    state.last = d;
+    $("resultCard").classList.remove("hidden");
+    $("rTitle").textContent = d.title || "Result";
+    $("rSummary").textContent = d.summary || "";
+    $("rMeta").textContent = d.sourceUrl + " · " + d.rows.length + " rows · " + d.linksFound + " links found · " + (d.mode === "ai" ? "AI mode" : "Smart mode");
+    var badge = $("modeBadge");
+    badge.textContent = d.mode === "ai" ? "AI mode" : "Smart mode";
+    badge.className = "badge" + (d.mode === "ai" ? " ai" : "");
+    if (typeof d.remainingToday === "number") {
+      $("limitNote").textContent = d.remainingToday + " free scrapes left today";
+    }
+    var warns = (d.warnings || []).filter(Boolean);
+    $("warnbox").innerHTML = warns.length ? '<div class="warnbox">' + warns.map(esc).join("<br>") + "</div>" : "";
+    var html = "<thead><tr>" + d.columns.map(function(c){ return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      d.rows.map(function(r){ return "<tr>" + r.map(function(c){ return "<td>" + cellHtml(c) + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody>";
+    $("rTable").innerHTML = html;
+    $("resultCard").scrollIntoView({ behavior: "auto", block: "start" });
+  }
+
+  function run(){
+    var url = $("url").value.trim();
+    var instruction = $("instruction").value.trim();
+    clearError();
+    if (!url) { showError("Please paste a link first.", "Age ekta link din."); return; }
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    $("go").disabled = true;
+    $("spinner").classList.add("on");
+    fetch("/api/scrape", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: url, instruction: instruction, preset: state.preset })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      $("go").disabled = false;
+      $("spinner").classList.remove("on");
+      if (!d.ok) { showError(d.message || "Something went wrong.", d.messageBn || ""); return; }
+      renderResult(d);
+      saveHistory({
+        url: d.sourceUrl, instruction: instruction || state.preset,
+        when: new Date().toLocaleString("en-GB"), rows: d.rows.length, mode: d.mode
+      });
+    }).catch(function(){
+      $("go").disabled = false;
+      $("spinner").classList.remove("on");
+      showError("Network problem. Check your connection and try again.", "Network somossa. Connection check kore abar try korun.");
+    });
+  }
+
+  $("go").addEventListener("click", run);
+  $("url").addEventListener("keydown", function(e){ if (e.key === "Enter") run(); });
+
+  $("dlCsv").addEventListener("click", function(){
+    if (!state.last) return;
+    var blob = new Blob([toCsv(state.last.columns, state.last.rows)], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "scrape-" + new Date().toISOString().slice(0,10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+
+  $("copyTable").addEventListener("click", function(){
+    if (!state.last) return;
+    var tsv = [state.last.columns].concat(state.last.rows).map(function(r){ return r.join("\t"); }).join("\n");
+    var done = function(){ $("copyTable").textContent = "Copied ✓"; setTimeout(function(){ $("copyTable").textContent = "Copy table"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(tsv).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = tsv; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){}
+      ta.remove();
+    }
+  });
+
+  // Health: show AI availability
+  fetch("/api/health").then(function(r){ return r.json(); }).then(function(h){
+    if (h && h.aiMode) { var b = $("modeBadge"); b.textContent = "AI mode ready"; b.className = "badge ai"; }
+  }).catch(function(){});
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
